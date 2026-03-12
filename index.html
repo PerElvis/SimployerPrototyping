@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mina ärenden – Simployer One</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; color: #1a1a1a; font-size: 14px; }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Tab bar */
+    .tab-bar { display: flex; align-items: center; background: #fff; border-bottom: 1px solid #e5e5e5; padding: 0 16px; height: 40px; gap: 4px; }
+    .tab-icon { width: 20px; height: 20px; background: #4f46e5; border-radius: 4px; }
+    .tab { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px; font-weight: 500; color: #555; border-bottom: 2px solid transparent; cursor: pointer; text-decoration: none; }
+    .tab.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+
+    /* Body layout */
+    .body { display: flex; flex: 1; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar { width: 200px; background: #fff; border-right: 1px solid #e5e5e5; display: flex; flex-direction: column; padding: 12px 0; overflow-y: auto; flex-shrink: 0; }
+    .sidebar-header { display: flex; align-items: center; gap: 8px; padding: 8px 16px 16px; font-weight: 600; font-size: 14px; }
+    .sidebar-logo { width: 28px; height: 28px; background: #4f46e5; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
+    .sidebar-search { margin: 0 12px 12px; padding: 6px 10px; border: 1px solid #e5e5e5; border-radius: 6px; font-size: 13px; color: #999; background: #f9f9f9; }
+    .nav-section-label { padding: 6px 16px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #999; letter-spacing: 0.05em; }
+    .nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 16px; font-size: 13px; color: #444; cursor: pointer; }
+    .nav-item:hover { background: #f3f4f6; }
+    .nav-item.active { background: #ede9fe; color: #4f46e5; font-weight: 500; }
+    .nav-icon { width: 16px; height: 16px; opacity: 0.6; }
+    .nav-item.active .nav-icon { opacity: 1; }
+
+    /* Main wrapper */
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top bar */
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #e5e5e5; padding: 0 40px; height: 50px; flex-shrink: 0; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+    .breadcrumb .sep { color: #ccc; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .search-box { display: flex; align-items: center; border: 1px solid #e5e5e5; border-radius: 8px; padding: 6px 12px; gap: 6px; font-size: 13px; color: #aaa; width: 200px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: #e0d5f7; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #4f46e5; }
+
+    /* Page content */
+    .main { flex: 1; overflow-y: auto; padding: 32px 40px; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .page-title { font-size: 28px; font-weight: 700; color: #111; }
+    .page-actions { display: flex; align-items: center; gap: 16px; }
+    .contact-hint { font-size: 13px; color: #555; }
+    .phone-link { display: inline-flex; align-items: center; gap: 4px; color: #4f46e5; font-size: 13px; text-decoration: none; }
+    .btn-new { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer; }
+    .btn-new:hover { background: #f3f4f6; }
+
+    /* Cases table */
+    .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; padding: 12px 20px; font-size: 12px; font-weight: 600; color: #888; border-bottom: 1px solid #e5e5e5; }
+    tbody tr { border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #fafafa; }
+    tbody td { padding: 14px 20px; font-size: 14px; color: #333; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .badge-open { background: #d1fae5; color: #065f46; }
+    .badge-closed { background: #f3f4f6; color: #666; }
+
+    /* Modal */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .overlay.hidden { display: none; }
+    .modal { background: #fff; border-radius: 16px; width: 620px; max-width: 95vw; padding: 28px 32px 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.18); min-height: 430px; display: flex; flex-direction: column; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .modal-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: #111; }
+    .btn-close { background: none; border: none; cursor: pointer; color: #888; padding: 4px; border-radius: 6px; display: flex; align-items: center; }
+    .btn-close:hover { background: #f3f4f6; color: #333; }
+
+    /* Form */
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; color: #222; margin-bottom: 6px; }
+    .required-star { color: #e53e3e; margin-left: 2px; }
+    .form-input { width: 100%; border: 1px solid #e0e0e0; border-radius: 8px; padding: 9px 12px; font-size: 14px; color: #222; font-family: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s; background: #fff; }
+    .form-input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+    .form-input::placeholder { color: #bbb; }
+    textarea.form-input { min-height: 240px; resize: vertical; }
+    .radio-label { display: block; font-size: 12px; color: #888; margin-bottom: 10px; }
+    .radio-options { display: flex; flex-direction: column; gap: 10px; }
+    .radio-option { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .radio-option input[type="radio"] { width: 18px; height: 18px; accent-color: #4f46e5; cursor: pointer; }
+    .radio-option span { font-size: 14px; color: #333; }
+    .form-footer { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 28px; }
+    .btn-submit { background: #2d1f6e; color: #fff; border: none; border-radius: 8px; padding: 10px 28px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn-submit:hover { background: #3b2a8a; }
+
+    /* Review step */
+    .step { display: none; }
+    .step.active { display: flex; flex-direction: column; flex: 1; }
+    .review-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .form-footer-split {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 28px;
+    }
+    .btn-secondary {
+      background: none;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #444;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-secondary:hover { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Top tab bar -->
+  <div class="tab-bar">
+    <div class="tab-icon"></div>
+    <a class="tab active" href="#">HRM</a>
+    <a class="tab" href="#">Medarbetarundersökningar</a>
+  </div>
+
+  <div class="body">
+
+    <!-- Sidebar navigation -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">S</div>
+        <span>Simployer</span>
+      </div>
+      <div class="sidebar-search">Sök meny…</div>
+
+      <div class="nav-section-label">Arbetsyta</div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7A1 1 0 002 11h1v7a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-7h1a1 1 0 00.707-1.707l-7-7z"/></svg>
+        Hem
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+        Favoriter
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
+        Kollegor
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 01-1.581.814L10 13.197l-4.419 3.617A1 1 0 014 16V4z" clip-rule="evenodd"/></svg>
+        Handböcker
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px;">System</div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+        Expert
+      </div>
+      <div class="nav-item" style="padding-left:32px;">Start</div>
+      <div class="nav-item" style="padding-left:32px;">Bokmärken</div>
+      <div class="nav-item active" style="padding-left:32px;">Mina ärenden</div>
+      <div class="nav-item" style="padding-left:32px;">Viktiga datum</div>
+    </nav>
+
+    <!-- Main content area -->
+    <div class="main-wrapper">
+
+      <!-- Top bar -->
+      <div class="topbar">
+        <nav class="breadcrumb">
+          <span>Expert</span>
+          <span class="sep">›</span>
+          <span style="font-weight:500;color:#111;">Mina ärenden</span>
+        </nav>
+        <div class="topbar-right">
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+            Hitta kollega…
+          </div>
+          <div class="avatar">PE</div>
+        </div>
+      </div>
+
+      <!-- Page body -->
+      <div class="main">
+        <div class="page-header">
+          <h1 class="page-title">Mina ärenden</h1>
+          <div class="page-actions">
+            <span class="contact-hint">Behöver du en expert?</span>
+            <a class="phone-link" href="tel:031-840188">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/></svg>
+              031-84 01 88
+            </a>
+            <button class="btn-new" onclick="openModal()">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+              Nytt meddelande
+            </button>
+          </div>
+        </div>
+
+        <!-- Cases list -->
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Ämne</th>
+                <th>Referens</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-01-09</td>
+                <td>Per gör fler test</td>
+                <td>01052859</td>
+                <td><span class="badge badge-open">Öppen</span></td>
+              </tr>
+              <tr>
+                <td>2026-01-09</td>
+                <td>CLONED - Per testar igen</td>
+                <td>01052850</td>
+                <td><span class="badge badge-open">Öppen</span></td>
+              </tr>
+              <tr>
+                <td>2025-11-27</td>
+                <td>New Case from Talkdesk</td>
+                <td>01047277</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+              <tr>
+                <td>2025-11-20</td>
+                <td>Per testar igen</td>
+                <td>01045934</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+              <tr>
+                <td>2025-11-18</td>
+                <td>Per testar</td>
+                <td>01045572</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+              <tr>
+                <td>2024-06-14</td>
+                <td>Per testar support</td>
+                <td>00930258</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+              <tr>
+                <td>2024-05-16</td>
+                <td>Per testar support igen</td>
+                <td>00917853</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+              <tr>
+                <td>2024-05-13</td>
+                <td>Per testar</td>
+                <td>00916853</td>
+                <td><span class="badge badge-closed">Avslutad</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create case modal -->
+<div class="overlay hidden" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" style="color:#555">
+          <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+          <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+        </svg>
+        Nytt meddelande
+      </div>
+      <button class="btn-close" onclick="closeModal()" aria-label="Stäng">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Step 1: Compose -->
+    <div id="step-compose" class="step active">
+      <div class="form-group">
+        <label class="form-label" for="fragastallning">
+          Frågeställning <span class="required-star">*</span>
+        </label>
+        <textarea
+          id="fragastallning"
+          class="form-input"
+          placeholder="Skriv mer om din utmaning..."
+        ></textarea>
+      </div>
+      <div class="form-footer">
+        <button type="button" class="btn-submit" onclick="goToReview()">Klar</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Review -->
+    <div id="step-review" class="step">
+      <div class="form-group">
+        <div class="review-label">Ditt meddelande</div>
+        <div id="review-text" style="font-size:14px;color:#222;line-height:1.7;white-space:pre-wrap;padding-top:4px;"></div>
+      </div>
+      <div class="form-footer-split">
+        <button type="button" class="btn-secondary" onclick="goBack()">&larr; Ändra</button>
+        <button type="button" class="btn-submit" onclick="handleSubmit()">Skicka</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openModal() {
+    // Reset to compose step each time modal opens
+    showStep('compose');
+    document.getElementById('fragastallning').value = '';
+    document.getElementById('modal-overlay').classList.remove('hidden');
+    setTimeout(function() { document.getElementById('fragastallning').focus(); }, 50);
+  }
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.add('hidden');
+  }
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('modal-overlay')) closeModal();
+  }
+  function showStep(name) {
+    document.getElementById('step-compose').classList.toggle('active', name === 'compose');
+    document.getElementById('step-review').classList.toggle('active', name === 'review');
+  }
+  function goToReview() {
+    const text = document.getElementById('fragastallning').value.trim();
+    if (!text) {
+      document.getElementById('fragastallning').focus();
+      return;
+    }
+    document.getElementById('review-text').textContent = text;
+    showStep('review');
+  }
+  function goBack() {
+    showStep('compose');
+    setTimeout(function() { document.getElementById('fragastallning').focus(); }, 50);
+  }
+  function handleSubmit() {
+    alert('Meddelandet skickat! (Prototyp)');
+    closeModal();
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+</script>
+
+</body>
+</html>
